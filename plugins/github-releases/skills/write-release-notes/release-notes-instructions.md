@@ -7,8 +7,12 @@ changed for users**, not how the change was implemented.
 
 ## Input
 
-The input is the output of `gh release-changes dump`: one Markdown document with a `##` heading per group
-(Features, Bug fixes, Other), and under it:
+The input is the set of issues and pull requests of one release. These rules do not depend on where they come
+from: another skill can supply them in its own form (for example the pull requests of a release with their linked
+issues from another tracker) and states which of its items count as not (fully) released.
+
+The `write-release-notes` skill supplies the output of `gh release-changes dump`: one Markdown document with a
+`##` heading per group (Features, Bug fixes, Other), and under it:
 
 - `### Issue #<nr>: <title>` — a referenced issue, with its state, labels, description, comments, the pull
   requests in this release that reference it, and the pull requests linked to it (each marked
@@ -19,7 +23,7 @@ Descriptions and comments are quoted in `~~~markdown` fences; headings inside th
 to the dump. An issue or pull request marked `* **Breaking change**` changes existing behaviour.
 
 The issues and pull requests are the source of truth. When an issue and its pull requests differ, the pull
-requests describe what was actually built. The dump's group is a hint, not a verdict: a `fix` can be a
+requests describe what was actually built. A group or type in the input (such as the dump's group) is a hint, not a verdict: a `fix` can be a
 user-visible improvement and a `feat` can have no user impact at all.
 
 ### Not (fully) released
@@ -28,7 +32,10 @@ Put an item under **Verduidelijking nodig** instead of in the release notes when
 
 - the issue's state is `open`;
 - a linked pull request is `In this release: no` and its state is `open`; or
-- the issue or pull request is marked `_Could not be read: …_`.
+- the issue or pull request is marked `_Could not be read: …_`; or
+- the sources say the change is partial, for example "part 1", "behind a feature flag" or "follow-up in …".
+
+For input from another source, the supplying skill's rules replace the first three conditions.
 
 The change may be only partly released. State what is known and that it must be confirmed what is actually in
 this release.
@@ -44,9 +51,14 @@ Write the release notes in **Dutch**, with this structure:
 
 **Samenvatting:** …
 
+**Let op:** …
+
 **Onderdeel:** …
 
 **Wat je nu kan doen:** …
+
+- …
+- …
 
 **Start:** …
 
@@ -64,9 +76,12 @@ Write the release notes in **Dutch**, with this structure:
 - **Fixed:** …
 ```
 
-Group the other improvements and bug fixes by product area. Use the product areas of earlier releases in
-`releasenotes.md`. If there are none, propose areas based on the issues and ask the user to confirm them before
-writing. Omit a section, area or field when it has no content.
+Group the other improvements and bug fixes by product area. Use the product areas of the earlier release notes of
+the same product (for `write-release-notes`: the earlier releases in `releasenotes.md`). If there are none,
+propose areas based on the issues and ask the user to confirm them before writing; when no one can answer (an
+unattended run), choose the areas from the issues yourself and report them. Omit a section, area or field when it
+has no content: *Let op* and the list under *Wat je nu kan doen* are only there when the rules below call for
+them.
 
 Items under **Verduidelijking nodig** are not part of the release notes; report them separately.
 
@@ -80,13 +95,16 @@ Items under **Verduidelijking nodig** are not part of the release notes; report 
 - Write every item so it can be understood without knowing the underlying issue or implementation.
 - Do not exaggerate the importance or impact of a change.
 - Do not infer or invent user impact that the source does not support.
+- Keep paragraphs short, so the notes can be scanned on a wide screen and in a chat message: no field has more
+  than about 300 characters of running text.
 
 ## 1. New or changed functionality
 
 Use this section only for changes that introduce, remove or meaningfully change something users can see or do.
 
 Do **not** use the internal feature name as the heading. Describe the new capability or changed behaviour from
-the user's perspective instead.
+the user's perspective instead, as a short active sentence with the user as subject: "Superadmins kiezen zelf
+welke meldingen ze krijgen", not "Als superadmin kiezen over welke gebeurtenissen je een melding krijgt".
 
 ### [What the user can now do]
 
@@ -94,13 +112,21 @@ the user's perspective instead.
 context and contain the main user-visible change, so it can be quoted on its own by readers, summaries and AI
 agents.
 
+**Let op:** only when users must act before they can safely use the change, for example data that still has to
+be migrated, a setting to configure first, or something not to do yet. One sentence that says what must happen
+first and what goes wrong otherwise. Put it here, directly below the summary, never under *Uit scope*, where it
+is easily missed. Omit this field otherwise.
+
 **Onderdeel:** one or more affected product areas, the same areas used for grouping. Only include areas that are
 actually affected.
 
 **Wat je nu kan doen:** two or three sentences, from the user's perspective, on what the user can now do, which
 problem or use case it addresses, and when they would use it. Leave out technical details unless the user needs
 them to understand or use the functionality. Where documentation exists, link to it instead of reproducing
-detailed instructions.
+detailed instructions. Never more than three sentences. When the field names three or more parallel items
+(events, options, roles, categories), write one lead sentence and put the items in a bulleted list below it, one
+short item per line, instead of a sentence with a long inline enumeration. Details such as timings and edge
+cases get at most one short closing sentence; leave out what does not fit, or move a limitation to *Uit scope*.
 
 **Start:** the clearest first step for the user, preferably a direct action, for example:
 
@@ -109,8 +135,9 @@ detailed instructions.
 Link to the relevant manual page when there is one. Omit this field when no user action is required.
 
 **Uit scope:** only limitations that are relevant to users: what is not supported yet, a practical workaround,
-or when the limitation is expected to be resolved — where known. Do not invent a workaround or timeline. Omit
-this field when there are no known user-relevant limitations.
+or when the limitation is expected to be resolved — where known. Do not invent a workaround or timeline. An
+action users must take before they can safely use the change goes under *Let op*, not here. Omit this field when
+there are no known user-relevant limitations.
 
 A breaking change with user impact always gets a full entry in this section, and says what users must do
 differently.
@@ -176,7 +203,10 @@ Before returning the release notes, verify that:
 - no organisation-specific information is present;
 - no unsupported impact has been invented;
 - technical terminology has been removed where possible;
-- headings describe user capabilities rather than implementation names;
+- headings describe user capabilities rather than implementation names, as short active sentences;
+- no *Wat je nu kan doen* has more than three sentences or an inline enumeration of three or more items;
+- no field has more than about 300 characters of running text;
+- an action users must take before use is under *Let op*, not hidden under *Uit scope*;
 - summaries are understandable as standalone sentences;
 - bug fixes clearly describe the behaviour before and after;
 - user-facing breaking changes say what users must do differently;
